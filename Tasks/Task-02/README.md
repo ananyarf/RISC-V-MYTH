@@ -22,7 +22,7 @@ images/       hand-drawn pages (block diagram, prediction, Step 4)
 
 ## 1. Hand-drawn block diagram and explanation
 
-![Block diagram](images/page1_block_diagram.jpg)
+![Block diagram](images/page1_block_diagram.jpeg)
 
 Data path: `REF -> avsdpll -> CLK -> rvmyth core -> r17 -> RV_TO_DAC[9:0] -> avsddac -> OUT`.
 
@@ -37,11 +37,11 @@ Data path: `REF -> avsdpll -> CLK -> rvmyth core -> r17 -> RV_TO_DAC[9:0] -> avs
 
 **Prediction (written before simulating):**
 
-![Prediction](images/page2_prediction.jpg)
+![Prediction](images/page2_prediction.jpeg)
 
 **Step 4 answers:**
 
-![Step 4](images/page3_step4.jpg)
+![Step 4](images/page3_step4.jpeg)
 
 Summary of the hand calculation:
 
