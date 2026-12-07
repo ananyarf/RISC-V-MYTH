@@ -5,14 +5,16 @@ Goal: make the DAC output `OUT` alternate between code `0x000` and `0x3FF` at 50
 
 References: [VSDBabySoC source](https://github.com/manili/VSDBabySoC) and the [hint repo](https://github.com/hemanthkumardm/SFAL-VSD-SoC-Journey/tree/main/12.%20VSDBabySoC%20Project).
 
+**Result in one line:** three runs (N = 49, N = 35, and a duty-balanced N = 34 with NOPs). The final run measures **100.13 kHz at 50.0% duty** in steady state, 0.13% from the target.
+
 ---
 
 ## Repository layout
 
 ```
-code/         rvmyth_N49.tlv, rvmyth_N35.tlv, rvmyth.v (generated), testbench.v
-scripts/      measure.py (VCD parser for period / high / low / duty), clkperiod.py (CLK period from VCD)
-sim/          measure_N49.txt, measure_N35.txt (measurement logs)
+code/         rvmyth_N49.tlv, rvmyth_N35.tlv, rvmyth_N34_balanced.tlv, rvmyth.v (generated), testbench.v
+scripts/      measure.py (period / high / low / duty from the VCD), clkperiod.py (CLK period from the VCD)
+sim/          measure_N49.txt, measure_N35.txt, measure_N34_balanced.txt
 screenshots/  GTKWave and terminal screenshots
 images/       hand-drawn pages (block diagram, prediction, Step 4)
 ```
@@ -26,66 +28,84 @@ images/       hand-drawn pages (block diagram, prediction, Step 4)
 Data path: `REF -> avsdpll -> CLK -> rvmyth core -> r17 -> RV_TO_DAC[9:0] -> avsddac -> OUT`.
 
 - The program writes register `r17`, which is wired to the DAC (`*OUT = |cpu/xreg[17]>>5$value;` in `rvmyth.tlv`).
-- Algorithm: write `0x3FF`, delay N iterations, write `0x000`, delay N iterations, repeat.
-- **Baseline CLK period: 35.35 ns (about 28.3 MHz)**, measured by parsing every CLK rising edge in the VCD (`scripts/clkperiod.py`, 2405 edges). For roughly the first 15 cycles (up to about 390 ns) the clock runs at 25 ns before settling at about 35.4 ns. My first cursor reading in GTKWave (12.5 ns to 37.5 ns) fell inside that startup window, so the hand-drawn pages show 25 ns / 40 MHz. The correction is recorded below and in a correction box on page 2.
-- Why 35.4 ns: in `avsdpll.v` the CLK period starts at a default 25 ns and, after REF edges, is set to REF period / 8. The testbench toggles REF once per loop pass of 100 ns + 83.33/2 ns = 141.665 ns, so REF period = 283.33 ns and the steady-state CLK period = 283.33 / 8 = 35.42 ns. The 35.35 ns average above includes the 25 ns startup cycles.
-- Target: 100 kHz means a 10 µs period, i.e. about 283 CLK cycles per period and about 141 cycles per phase (at 35.4 ns).
+- Algorithm: write `0x3FF`, delay, write `0x000`, delay, repeat.
+- **Where the clock comes from.** In `avsdpll.v` the CLK period starts at a default 25 ns and, after REF edges, is set to REF period / 8. The testbench toggles REF once per loop pass of `100 ns + 83.33/2 ns = 141.665 ns`, so REF period = 283.33 ns and the **steady-state CLK period = 283.33 / 8 = 35.42 ns (about 28.2 MHz)**. The first 15 cycles (up to about 390 ns) run at 25 ns. My first cursor reading in GTKWave fell inside that startup window, which is why the first N = 49 prediction used the wrong clock. `scripts/clkperiod.py` confirms it from the VCD: 2405 rising edges, maximum gap 35.42 ns, and the 25.00 ns gaps occur only between 12.5 ns and 362.5 ns.
+- Target: 100 kHz means a 10 µs period, i.e. 10 µs / 35.42 ns = about 282 CLK cycles per period and about 141 cycles per phase.
 
 ---
 
 ## 2. Hand-drawn solution: prediction, calculations and Step 4
 
-**Prediction (written before simulating) and correction box:**
-
 ![Prediction](images/page2_prediction.jpeg)
-
-**Step 4 answers:**
-
 ![Step 4](images/page3_step4.jpeg)
 
-### Original prediction (with the 25 ns startup reading)
+### How many cycles per loop pass (and why)
 
-| Item | Value |
-|---|---|
-| Target period | 10 µs (100 kHz) |
-| Cycles per phase | 200 (at 25 ns) |
-| Assumed cost per iteration | 4 cycles (2 instructions + 2 squashed after the taken branch, 3-stage pipeline), about 3 cycles overhead |
-| Predicted N | (200 - 3) / 4 = 49 |
-| Predicted frequency | 100.5 kHz |
+One pass of the delay loop is `addi rX, rX, -1` followed by `bne rX, r0, loop`. In a 3-stage pipeline the core has already fetched the next two instructions when a `bne` is taken, and those two are squashed. So a taken pass costs 1 (`addi`) + 1 (`bne`) + 2 (squashed) = **4 cycles**; the last pass, where `bne` is not taken, costs only 2.
 
-### Correction after simulation
+**Verified in GTKWave** (`screenshots/06_verify_4_cycles.png`): the fetch-stage program counter `CPU_pc_a1` repeats `08, 0C, 10, 14` (the `addi`, the `bne`, and the two instructions after it), and `CPU_valid_taken_br_a3` pulses once every 4 clock cycles. Measured time per pass from the output waveform: 141.5 ns = 4.0 cycles at 35.42 ns.
 
-| Item | Value |
-|---|---|
-| Steady-state CLK (from VCD) | 35.35 ns (about 28.3 MHz) |
-| Measured cost per iteration (N = 49 run) | 6933 ns / 49 = 141.5 ns = **4.0 cycles** |
-| Cycles per phase at 35.35 ns | 10 µs / 35.35 ns / 2 = about 141 |
-| Recomputed N | about 141 / 4 = **35** |
+### Phase lengths
 
-So the loop-cost assumption (4 cycles) was right. The N = 49 run came out slow because the clock period I used was wrong, not the loop cost: 49 x 4 x 35.35 ns = 6.93 µs per phase, which matches the measured 6.93 µs.
+- High phase = 4N cycles (the setup `addi` and the shorter last pass cancel out).
+- Low phase = 4N + 3 cycles (the closing `BEQ` jump back to the start adds 3).
+- Period = 8N + 3 cycles.
+
+### Predictions vs measurements (steady-state values)
+
+| Run | Program | Predicted high / low (cycles) | Predicted f | Measured steady high / low (ns) | Measured f | Duty |
+|---|---|---|---|---|---|---|
+| 1 | N = 49 | 196 / 199 | 71.48 kHz | 6941.5 / 7047.8 | 71.48 kHz | 49.6% |
+| 2 | N = 35 | 140 / 143 | 99.77 kHz | 4958.2 / 5064.5 | 99.77 kHz | 49.5% |
+| 3 | N = 34, +5 NOPs high, +2 NOPs low | 141 / 141 | 100.13 kHz | 4993.7 / 4993.7 | 100.13 kHz | 50.0% |
+
+(Run 1 was originally predicted as N = 49 giving 100.5 kHz using the 25 ns startup reading; with the correct 35.42 ns clock the same program gives 71.5 kHz, as measured.)
+
+The three runs together confirm the model: phase cycles = 4N (+3 for the low phase) times 35.42 ns.
 
 ---
 
 ## 3. Code
 
-Program running on the core (`code/rvmyth_N35.tlv`, final version). Immediates in `m4_asm` are in binary; branch offsets are in bytes.
+Final program (`code/rvmyth_N34_balanced.tlv`). Immediates in `m4_asm` are binary; branch offsets are in bytes.
 
 ```
 m4_asm(ADDI, r17, r0, 1111111111)         // OUT = 0x3FF
-m4_asm(ADDI, r11, r0, 000000100011)       // N = 35
+m4_asm(ADDI, r0, r0, 0)                   // 5 NOPs balance the high phase
+m4_asm(ADDI, r0, r0, 0)
+m4_asm(ADDI, r0, r0, 0)
+m4_asm(ADDI, r0, r0, 0)
+m4_asm(ADDI, r0, r0, 0)
+m4_asm(ADDI, r11, r0, 000000100010)       // N = 34
 m4_asm(ADDI, r11, r11, 111111111111)      // N = N - 1
 m4_asm(BNE,  r11, r0, 1111111111100)      // loop back (-4)
 m4_asm(ADDI, r17, r0, 0)                  // OUT = 0x000
-m4_asm(ADDI, r12, r0, 000000100011)       // N = 35
+m4_asm(ADDI, r0, r0, 0)                   // 2 NOPs balance the low phase
+m4_asm(ADDI, r0, r0, 0)
+m4_asm(ADDI, r12, r0, 000000100010)       // N = 34
 m4_asm(ADDI, r12, r12, 111111111111)      // N = N - 1
 m4_asm(BNE,  r12, r0, 1111111111100)      // loop back (-4)
+m4_asm(BEQ,  r0, r0, 1111111000100)       // restart program (-60)
+```
+
+Earlier versions (`code/rvmyth_N49.tlv`, `code/rvmyth_N35.tlv`) use the same structure without NOPs, 9 instructions in total:
+
+```
+m4_asm(ADDI, r17, r0, 1111111111)         // OUT = 0x3FF
+m4_asm(ADDI, r11, r0, <N>)                // N = 49 (110001) or 35 (000000100011)
+m4_asm(ADDI, r11, r11, 111111111111)      // N = N - 1
+m4_asm(BNE,  r11, r0, 1111111111100)      // loop back (-4)
+m4_asm(ADDI, r17, r0, 0)                  // OUT = 0x000
+m4_asm(ADDI, r12, r0, <N>)
+m4_asm(ADDI, r12, r12, 111111111111)
+m4_asm(BNE,  r12, r0, 1111111111100)
 m4_asm(BEQ,  r0, r0, 1111111100000)       // restart program (-32)
 ```
 
-The first run used `N = 49` (`110001`), see `code/rvmyth_N49.tlv`.
+Why the NOPs: without them the low phase is 3 cycles longer than the high phase (the closing `BEQ` jump), giving 49.5% duty. Reducing N from 35 to 34 removes 4 cycles from each phase, and the NOPs then add 5 cycles to the high phase and 2 to the low phase, so both phases are exactly 141 cycles.
 
 Files:
-- `code/rvmyth_N49.tlv`, `code/rvmyth_N35.tlv`: firmware for each run
+- `code/rvmyth_N49.tlv`, `code/rvmyth_N35.tlv`, `code/rvmyth_N34_balanced.tlv`: firmware for each run
 - `code/rvmyth.v`: Verilog generated by SandPiper
 - `code/testbench.v`: testbench used for simulation
 - `scripts/measure.py`: parses the VCD and reports period, high/low time, frequency and duty cycle
@@ -99,14 +119,14 @@ Files:
 
 ```bash
 # build and run the pre-synthesis simulation (SandPiper -> iverilog -> vvp)
-rm -rf output/pre_synth_sim
+rm -rf output/pre_synth_sim          # the Makefile skips the sim if the VCD already exists
 make pre_synth_sim
 
 # view waveforms
 gtkwave output/pre_synth_sim/pre_synth_sim.vcd
 
 # measure from the VCD
-python3 scripts/measure.py | tee sim/measure_N35.txt
+python3 scripts/measure.py | tee sim/measure_N34_balanced.txt
 python3 scripts/clkperiod.py
 ```
 
@@ -119,55 +139,64 @@ Stimulus is the stock VSDBabySoC testbench (`code/testbench.v`): it drives `REF`
 ![Baseline](screenshots/01_baseline.png)
 ![Baseline zoom fit](screenshots/02_baseline_zoom_fit.png)
 
-**N = 49 run (first attempt, from the paper prediction)**
+**N = 49 run**
 
 ![N49 fit](screenshots/04_N49_fit.png)
 ![N49 period](screenshots/05_N49_period.png)
 
-**N = 35 run (recalibrated)**
+**N = 35 run**
 
 ![N35 fit](screenshots/03_N35_fit.png)
 
+**N = 34 balanced run (final)**
+
+![N34 fit](screenshots/07_N34_balanced_fit.png)
+![N34 period](screenshots/08_N34_balanced_period.png)
+![N34 terminal](screenshots/09_N34_terminal.png)
+
+**Pipeline check: 4 cycles per loop pass**
+
+![Verify 4 cycles](screenshots/06_verify_4_cycles.png)
+
 ### Measurement logs
 
-N = 49 (`sim/measure_N49.txt`): average period 13980.64 ns, high 6932.86 ns, **71.527 kHz**, duty 49.59%. The script's low-time line for this run includes the interval before the first write; the correct low time is about 7047.8 ns, matching the manual GTKWave cursor measurement.
-
-N = 35 (`sim/measure_N35.txt`):
+N = 34 balanced (`sim/measure_N34_balanced.txt`):
 
 ```
 Rising edges found: 9, falling edges found: 9
-Period: avg 10016.22 ns over 8 samples (min 9970.65, max 10022.73)
-High: avg 4951.73 ns over 8 samples (min 4906.16, max 4958.24)
-Low: avg 5064.49 ns over 8 samples
-Frequency: 99.838 kHz
-Duty cycle: 49.44 %
+Period: avg 9980.80 ns over 8 samples (min 9935.23, max 9987.31)
+High: avg 4987.15 ns over 8 samples (min 4941.58, max 4993.66)
+Low: avg 4993.66 ns over 8 samples (min 4993.66, max 4993.66)
+Frequency: 100.192 kHz (average over the run)
+Duty cycle: 49.97 % (average over the run)
 ```
 
-Note: the "cycles" figures printed by the script in the logs were computed with 25 ns. In real cycles at 35.35 ns, the N = 35 phases are about 140 cycles (high) and 143 cycles (low), and the period is about 283 cycles.
+The averages include the first period, which is shorter (see Step 4 below). The steady-state values are the maximums: period 9987.31 ns = 100.13 kHz, high = low = 4993.66 ns (141 cycles each), so duty 50.0%.
 
-CLK period check (`python3 scripts/clkperiod.py`): 2405 rising edges, average 35.35 ns, max 35.42 ns; the 25.00 ns gaps occur only at the start of the run (12.5 ns to 362.5 ns, 15 gaps).
-
-### Results table
-
-| Run | N | Predicted | Measured | Duty |
-|---|---|---|---|---|
-| 1 | 49 | 100.5 kHz (with the 25 ns startup reading) | 71.53 kHz | 49.6% |
-| 2 | 35 | about 100 kHz (with the 35.35 ns clock) | 99.84 kHz | 49.4% |
+The same pattern appears in the other logs (`sim/measure_N49.txt`: 71.527 kHz average, steady 71.48 kHz; `sim/measure_N35.txt`: 99.838 kHz average, steady 99.77 kHz). The "cycles" figures printed by `measure.py` in the logs were computed with 25 ns; real cycles are the time in ns divided by 35.42.
 
 ---
 
-## 5. Conclusion
+## 5. Step 4: answers
 
-My paper prediction (N = 49) gave 100.5 kHz, but the simulation gave 71.5 kHz, because I had read the clock period as 25 ns from the first few cycles of the waveform; the steady-state period is about 35.4 ns (35.35 ns average over the run; found by parsing all CLK edges in the VCD). The loop-cost assumption of 4 cycles per iteration (2 instructions plus 2 squashed after the taken `bne` in a 3-stage pipeline) matched the measurement (141.5 ns = 4.0 cycles). Recomputing with the right clock gives N = 35, and the simulation measured 99.84 kHz at 49.4% duty, 0.16% from 100 kHz. The remaining error comes from the integer loop count (one iteration shifts the period by about 2.8%) and the fixed overhead per phase; the low phase is slightly longer because it includes the closing `BEQ` jump. To hit exactly 100 kHz, shorten the REF period (CLK period = REF period / 8) by about 0.16%, from 283.33 ns to about 282.9 ns.
+**How do branches and the pipeline affect cycles per loop?** A taken `bne` squashes the two instructions already fetched behind it, so each pass costs 4 cycles instead of 2 (verified with the program counter and `valid_taken_br`). The final pass, where the branch is not taken, costs 2.
+
+**What limits accuracy?**
+- The loop count is an integer, and one pass is 4 cycles, so the period moves in steps of 4 cycles per phase; with the NOPs it can be tuned to a single cycle. One cycle is 35.42 ns, i.e. 0.35% of the 10 µs period, so the best software-only result with this clock is a period of 282 cycles (100.13 kHz) or 283 cycles (99.77 kHz). It cannot land exactly on 100 kHz.
+- Fixed overhead per phase (the DAC write, the setup `addi`) and the `BEQ` restart, which adds 3 cycles to the low phase only (hence the NOP balancing).
+- The first period after startup is shorter. The spread between minimum and maximum period is the same in every run (52.08 ns for N = 49, N = 35 and N = 34). This equals 5 startup cycles x (35.42 - 25) ns = 52.1 ns, so the spread comes from the PLL model's 25 ns startup cycles. The behavioural PLL has no jitter.
+
+**How to hit exactly 100 kHz by changing REF?** CLK period = REF period / 8 (`avsdpll.v`), and the period is 282 cycles, so REF period = 8 x 10 µs / 282 = 283.69 ns, versus 283.33 ns now (about 0.13% longer). In the testbench REF toggles once per loop pass of `#100` + `#(83.33/2)`, so changing `#100` to about `#100.18` gives that REF period. This was calculated, not simulated.
+
+---
+
+## 6. Conclusion
+
+The first prediction (N = 49 giving 100.5 kHz) was wrong because I read the clock as 25 ns from the PLL model's startup cycles; the real steady-state clock is 35.42 ns (REF period 283.33 ns divided by 8). With the correct clock and a loop cost of 4 cycles per pass (verified in GTKWave: two instructions squashed after every taken `bne`), the phase lengths are 4N for the high phase and 4N + 3 for the low phase, and all three runs matched these predictions to within one clock sample. N = 35 gave 99.77 kHz at 49.5% duty; the duty error comes from the `BEQ` restart jump, which I removed by using N = 34 and balancing with NOPs, reaching 100.13 kHz at 50.0%. The remaining 0.13% error is one-cycle granularity of the 35.42 ns clock, and exact 100 kHz would need a slightly longer REF period (about 283.69 ns).
 
 ---
 
 ## Notes
 
-- I did not trace the pipeline in the RTL to confirm the exact split of the 4 cycles; the explanation above is consistent with the measurement but not independently verified.
-- A global `sed` replacement during the retune accidentally changed the branch opcodes (`1100011` became `1000111`) in the decoder, which broke BEQ/BNE. A `diff` against the saved N = 49 file caught it, and it was restored before the final run.
+- A global `sed` replacement during the first retune accidentally changed the branch opcodes (`1100011` became `1000111`) in the decoder, which broke BEQ/BNE. A `diff` against the saved N = 49 file caught it, and it was restored before the final runs.
 - The Makefile only runs the simulation if the VCD does not exist, so `output/pre_synth_sim` must be deleted before each re-run.
-
-## Video
-
-Demo video: _add link here_
