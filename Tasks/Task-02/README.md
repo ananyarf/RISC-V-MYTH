@@ -1,6 +1,5 @@
 # Task 02: Square-Wave Generator on VSDBabySoC [Firmware]
 
-
 Goal: make the DAC output `OUT` alternate between code `0x000` and `0x3FF` at 50% duty cycle using a software delay loop on the RISC-V core (rvmyth) in VSDBabySoC, aiming for 100 kHz at the baseline CLK.
 
 References: [VSDBabySoC source](https://github.com/manili/VSDBabySoC) and the [hint repo](https://github.com/hemanthkumardm/SFAL-VSD-SoC-Journey/tree/main/12.%20VSDBabySoC%20Project).
@@ -25,6 +24,8 @@ images/       hand-drawn pages (block diagram, prediction, Step 4)
 
 ![Block diagram](images/page1_block_diagram.jpeg)
 
+*Figure 1. Hand-drawn block diagram: REF feeds the PLL model, which produces CLK for the RISC-V core; the core writes r17, which drives RV_TO_DAC[9:0] into the DAC and gives OUT. The target square wave (0x3FF / 0x000, 10 µs period) is sketched beside the DAC.*
+
 Data path: `REF -> avsdpll -> CLK -> rvmyth core -> r17 -> RV_TO_DAC[9:0] -> avsddac -> OUT`.
 
 - The program writes register `r17`, which is wired to the DAC (`*OUT = |cpu/xreg[17]>>5$value;` in `rvmyth.tlv`).
@@ -37,7 +38,12 @@ Data path: `REF -> avsdpll -> CLK -> rvmyth core -> r17 -> RV_TO_DAC[9:0] -> avs
 ## 2. Hand-drawn solution: prediction, calculations and Step 4
 
 ![Prediction](images/page2_prediction.jpeg)
+
+*Figure 2. Hand-drawn prediction and calculations: cycles per period and per phase, cycles per loop pass, and the chosen loop count N, followed by the correction box with the measured results.*
+
 ![Step 4](images/page3_step4.jpeg)
+
+*Figure 3. Hand-written answers to Step 4: effect of branches on cycles per loop, what limits accuracy, and how to reach exactly 100 kHz by changing REF.*
 
 ### How many cycles per loop pass (and why)
 
@@ -53,7 +59,9 @@ One pass of the delay loop is `addi rX, rX, -1` followed by `bne rX, r0, loop`. 
 
 ### Predictions vs measurements (steady-state values)
 
-| Run | Program | Predicted high / low (cycles) | Predicted f | Measured steady high / low (ns) | Measured f | Duty |
+Steady-state means the repeating cycles after the 25 ns startup period. The run averages printed by `measure.py` (for example 49.97% duty for the balanced run) are slightly different because they include the shorter first period.
+
+| Run | Program | Predicted high / low (cycles) | Predicted f | Measured steady high / low (ns) | Measured f | Duty (steady) |
 |---|---|---|---|---|---|---|
 | 1 | N = 49 | 196 / 199 | 71.48 kHz | 6941.5 / 7047.8 | 71.48 kHz | 49.6% |
 | 2 | N = 35 | 140 / 143 | 99.77 kHz | 4958.2 / 5064.5 | 99.77 kHz | 49.5% |
@@ -137,26 +145,48 @@ Stimulus is the stock VSDBabySoC testbench (`code/testbench.v`): it drives `REF`
 **Baseline (original program), Step 1**
 
 ![Baseline](screenshots/01_baseline.png)
+
+*Figure 4. Step 1 baseline: pre-synthesis simulation of the original program in GTKWave, showing REF, CLK, reset, RV_TO_DAC[9:0] and OUT.*
+
 ![Baseline zoom fit](screenshots/02_baseline_zoom_fit.png)
+
+*Figure 5. Same baseline run in the zoom-fit view, showing the whole simulation window.*
 
 **N = 49 run**
 
 ![N49 fit](screenshots/04_N49_fit.png)
+
+*Figure 6. N = 49 run, full view: RV_TO_DAC now alternates between 0x000 and 0x3FF, so OUT is a square wave, but slower than 100 kHz.*
+
 ![N49 period](screenshots/05_N49_period.png)
+
+*Figure 7. N = 49 run, cursor measurement of one output period (about 14 µs, i.e. about 71.5 kHz).*
 
 **N = 35 run**
 
 ![N35 fit](screenshots/03_N35_fit.png)
 
+*Figure 8. N = 35 run, full view: the square wave between 0x000 and 0x3FF, now close to 100 kHz (steady-state 99.77 kHz).*
+
 **N = 34 balanced run (final)**
 
 ![N34 fit](screenshots/07_N34_balanced_fit.png)
+
+*Figure 9. Balanced N = 34 run (with NOPs), full view: RV_TO_DAC and OUT alternate between 0x000 and 0x3FF with equal high and low times.*
+
 ![N34 period](screenshots/08_N34_balanced_period.png)
+
+*Figure 10. Balanced N = 34 run, zoomed in on the steady-state square wave.*
+
 ![N34 terminal](screenshots/09_N34_terminal.png)
+
+*Figure 11. Terminal: `make pre_synth_sim` and `python3 scripts/measure.py` output for the balanced run. The printed 49.97% duty is the average over the run; in steady state high = low = 4993.66 ns, i.e. 50.0%.*
 
 **Pipeline check: 4 cycles per loop pass**
 
 ![Verify 4 cycles](screenshots/06_verify_4_cycles.png)
+
+*Figure 12. Pipeline check: the fetch-stage program counter repeats 08, 0C, 10, 14 and the taken-branch flag pulses once every 4 clock cycles, i.e. each loop pass costs 4 cycles (the two instructions after a taken `bne` are squashed).*
 
 ### Measurement logs
 
