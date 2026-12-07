@@ -1,0 +1,6 @@
+Rising edges found: 7, falling edges found: 7
+Period: avg 13980.64 ns over 6 samples (min 13937.24, max 13989.32) = 559.2 cycles
+High: avg 6932.86 ns over 6 samples (min 6889.46, max 6941.54) = 277.3 cycles
+Low: avg 7047.78 ns over 6 samples (min 7047.78, max 7047.78) = 281.9 cycles
+Frequency: 71.527 kHz
+Duty cycle: 49.59 %
