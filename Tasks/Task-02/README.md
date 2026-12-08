@@ -61,13 +61,13 @@ One pass of the delay loop is `addi rX, rX, -1` followed by `bne rX, r0, loop`. 
 
 Steady-state means the repeating cycles after the 25 ns startup period. The run averages printed by `measure.py` (for example 49.97% duty for the balanced run) are slightly different because they include the shorter first period.
 
-| Run | Program | Predicted high / low (cycles) | Predicted f | Measured steady high / low (ns) | Measured f | Duty (steady) |
+| Run | Program | Predicted high / low (cycles) | Predicted f (with the correct 35.42 ns clock) | Measured steady high / low (ns) | Measured f | Duty (steady) |
 |---|---|---|---|---|---|---|
 | 1 | N = 49 | 196 / 199 | 71.48 kHz | 6941.5 / 7047.8 | 71.48 kHz | 49.6% |
 | 2 | N = 35 | 140 / 143 | 99.77 kHz | 4958.2 / 5064.5 | 99.77 kHz | 49.5% |
 | 3 | N = 34, +5 NOPs high, +2 NOPs low | 141 / 141 | 100.13 kHz | 4993.7 / 4993.7 | 100.13 kHz | 50.0% |
 
-(Run 1 was originally predicted as N = 49 giving 100.5 kHz using the 25 ns startup reading; with the correct 35.42 ns clock the same program gives 71.5 kHz, as measured.)
+(Run 1 was **originally predicted** on paper as 100.5 kHz using the 25 ns startup reading. The 71.48 kHz in the table is the prediction **recomputed after finding the correct 35.42 ns clock**, so it is not a before-simulation prediction. Runs 2 and 3 were predicted before they were simulated.)
 
 The three runs together confirm the model: phase cycles = 4N (+3 for the low phase) times 35.42 ns.
 
@@ -230,3 +230,5 @@ The first prediction (N = 49 giving 100.5 kHz) was wrong because I read the cloc
 
 - A global `sed` replacement during the first retune accidentally changed the branch opcodes (`1100011` became `1000111`) in the decoder, which broke BEQ/BNE. A `diff` against the saved N = 49 file caught it, and it was restored before the final runs.
 - The Makefile only runs the simulation if the VCD does not exist, so `output/pre_synth_sim` must be deleted before each re-run.
+
+**Walkthrough video:** <https://drive.google.com/file/d/12SjJvYPpN_AYvWpLsYb8iPvakIm0y6vZ/view?usp=drive_link> | **Slides:** [slides/Task02_Square_Wave.pptx](slides/Task02_Square_Wave.pptx)
