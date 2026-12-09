@@ -1,0 +1,64 @@
+Startpoint: _9813_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: _9607_ (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: min
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                    0.0000    0.0000    0.0000   clock clk (rise edge)
+                              0.0000    0.0000   clock network delay (ideal)
+                    0.0000    0.0000    0.0000 ^ _9813_/CLK (sky130_fd_sc_hd__dfxtp_1)
+     1    0.0018    0.0256    0.1768    0.1768 ^ _9813_/Q (sky130_fd_sc_hd__dfxtp_1)
+                    0.0256    0.0000    0.1768 ^ _9607_/D (sky130_fd_sc_hd__dfxtp_1)
+                                        0.1768   data arrival time
+
+                    0.0000    0.0000    0.0000   clock clk (rise edge)
+                              0.0000    0.0000   clock network delay (ideal)
+                              0.0000    0.0000   clock reconvergence pessimism
+                                        0.0000 ^ _9607_/CLK (sky130_fd_sc_hd__dfxtp_1)
+                             -0.0192   -0.0192   library hold time
+                                       -0.0192   data required time
+-------------------------------------------------------------------------------------
+                                       -0.0192   data required time
+                                       -0.1768   data arrival time
+-------------------------------------------------------------------------------------
+                                        0.1960   slack (MET)
+
+
+Startpoint: _9722_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: _9416_ (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: max
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                    0.0000    0.0000    0.0000   clock clk (rise edge)
+                              0.0000    0.0000   clock network delay (ideal)
+                    0.0000    0.0000    0.0000 ^ _9722_/CLK (sky130_fd_sc_hd__dfxtp_1)
+    12    0.0314    0.2090    0.3060    0.3060 ^ _9722_/Q (sky130_fd_sc_hd__dfxtp_1)
+                    0.2090    0.0000    0.3060 ^ _4315_/A (sky130_fd_sc_hd__clkinv_1)
+   279    0.6730    4.2826    3.2531    3.5590 v _4315_/Y (sky130_fd_sc_hd__clkinv_1)
+                    4.2826    0.0000    3.5590 v _4424_/B (sky130_fd_sc_hd__nand2_1)
+     7    0.0186    0.7565    0.8466    4.4057 ^ _4424_/Y (sky130_fd_sc_hd__nand2_1)
+                    0.7565    0.0000    4.4057 ^ _4425_/A (sky130_fd_sc_hd__clkinv_1)
+    29    0.0685    0.5249    0.5555    4.9612 v _4425_/Y (sky130_fd_sc_hd__clkinv_1)
+                    0.5249    0.0000    4.9612 v _4434_/A (sky130_fd_sc_hd__nand2_1)
+     1    0.0018    0.0930    0.0939    5.0551 ^ _4434_/Y (sky130_fd_sc_hd__nand2_1)
+                    0.0930    0.0000    5.0551 ^ _4435_/B1 (sky130_fd_sc_hd__o21ai_0)
+     1    0.0018    0.1649    0.0407    5.0958 v _4435_/Y (sky130_fd_sc_hd__o21ai_0)
+                    0.1649    0.0000    5.0958 v _9416_/D (sky130_fd_sc_hd__dfxtp_1)
+                                        5.0958   data arrival time
+
+                    0.0000   10.0000   10.0000   clock clk (rise edge)
+                              0.0000   10.0000   clock network delay (ideal)
+                              0.0000   10.0000   clock reconvergence pessimism
+                                       10.0000 ^ _9416_/CLK (sky130_fd_sc_hd__dfxtp_1)
+                             -0.1002    9.8998   library setup time
+                                        9.8998   data required time
+-------------------------------------------------------------------------------------
+                                        9.8998   data required time
+                                       -5.0958   data arrival time
+-------------------------------------------------------------------------------------
+                                        4.8040   slack (MET)
+
+

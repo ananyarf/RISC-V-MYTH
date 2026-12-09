@@ -1,0 +1,16 @@
+total 163084
+-rw-rw-r-- 1 vsduser vsduser     1875 Dec  8 19:35 avsddac.lib
+-rw-rw-r-- 1 vsduser vsduser     1292 Dec  8 19:35 avsdpll.lib
+-rw-rw-r-- 1 vsduser vsduser 12841794 Dec  8 19:23 sky130_fd_sc_hd__ff_100C_1v65.lib
+-rw-rw-r-- 1 vsduser vsduser 12842685 Dec  8 19:23 sky130_fd_sc_hd__ff_100C_1v95.lib
+-rw-rw-r-- 1 vsduser vsduser 12843237 Dec  8 19:23 sky130_fd_sc_hd__ff_n40C_1v56.lib
+-rw-rw-r-- 1 vsduser vsduser 12844108 Dec  8 19:23 sky130_fd_sc_hd__ff_n40C_1v65.lib
+-rw-rw-r-- 1 vsduser vsduser 12844986 Dec  8 19:23 sky130_fd_sc_hd__ff_n40C_1v76.lib
+-rw-rw-r-- 1 vsduser vsduser 12847083 Dec  8 19:23 sky130_fd_sc_hd__ss_100C_1v40.lib
+-rw-rw-r-- 1 vsduser vsduser 12845260 Dec  8 19:23 sky130_fd_sc_hd__ss_100C_1v60.lib
+-rw-rw-r-- 1 vsduser vsduser 12838331 Dec  8 19:23 sky130_fd_sc_hd__ss_n40C_1v28.lib
+-rw-rw-r-- 1 vsduser vsduser 12844282 Dec  8 19:23 sky130_fd_sc_hd__ss_n40C_1v35.lib
+-rw-rw-r-- 1 vsduser vsduser 12845465 Dec  8 19:24 sky130_fd_sc_hd__ss_n40C_1v40.lib
+-rw-rw-r-- 1 vsduser vsduser 12842498 Dec  8 19:24 sky130_fd_sc_hd__ss_n40C_1v44.lib
+-rw-rw-r-- 1 vsduser vsduser 12839708 Dec  8 19:24 sky130_fd_sc_hd__ss_n40C_1v76.lib
+-rw-rw-r-- 1 vsduser vsduser 12841637 Dec  8 19:23 sky130_fd_sc_hd__tt_025C_1v80.lib

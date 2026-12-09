@@ -1,0 +1,10 @@
+PRE RV_TO_DAC  (vsdbabysoc_tb.uut.RV_TO_DAC): value at 14570.0 ns = 1111111111, first defined at 162500.0 ps, 19 changes
+PRE OUT        (vsdbabysoc_tb.OUT): value at 14570.0 ns = 1, first defined at 0.0 ps, 18 changes
+POST RV_TO_DAC  (vsdbabysoc_tb.uut.RV_TO_DAC): value at 14570.0 ns = 1111111111, first defined at 162500.0 ps, 19 changes
+POST OUT        (vsdbabysoc_tb.OUT): value at 14570.0 ns = 1, first defined at 0.0 ps, 18 changes
+
+RV_TO_DAC: 18 PRE vs 18 POST changes after 162500.0 ps
+  all common edges match in time and value
+
+OUT: 18 PRE vs 18 POST changes after 0 ps
+  all common edges match in time and value

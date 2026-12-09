@@ -1,0 +1,4 @@
+*.vcd
+*.out
+*.bak
+sta/libs/sky130_fd_sc_hd__*.lib

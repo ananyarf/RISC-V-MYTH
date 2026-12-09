@@ -1,0 +1,12 @@
+Warning: There are 6 input ports missing set_input_delay.
+  ENb_CP
+  ENb_VCO
+  REF
+  VCO_IN
+  VREFH
+  reset
+Warning: There is 1 output port missing set_output_delay.
+  OUT
+Warning: There are 2 unconstrained endpoints.
+  OUT
+  _9725_/D

@@ -1,0 +1,15 @@
+read_liberty -lib ./src/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+read_verilog ./src/module/analog_stubs.v
+read_verilog -I src/include -I src/module -I output/compiled_tlv ./src/module/vsdbabysoc.v
+read_verilog -I src/include -I output/compiled_tlv ./output/compiled_tlv/rvmyth.v
+read_verilog -I src/include ./src/module/clk_gate.v
+synth -top vsdbabysoc
+dfflibmap -liberty ./src/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+opt
+abc -liberty ./src/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+flatten
+setundef -zero
+clean -purge
+rename -enumerate
+tee -o ./output/synth_stat.rpt stat
+write_verilog -noattr ./output/vsdbabysoc.synth.v
