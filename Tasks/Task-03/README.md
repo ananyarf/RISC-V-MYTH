@@ -4,6 +4,10 @@
 
 This repository documents a gate-level simulation (GLS) and a multi-corner static timing analysis (STA) of the VSDBabySoC design (RISC-V core `rvmyth`, PLL model `avsdpll`, DAC model `avsddac`), running my own square-wave firmware. The design is synthesized with Yosys using the sky130 `tt_025C_1v80` library, simulated before and after synthesis, and then timed with OpenSTA at all 13 sky130 PVT corners, first with a reference constraint set and then with my own clock period and uncertainties. The setup and hold slack at the focus corner were predicted by hand before the second STA run and compared with the measured values.
 
+### Design under test (scope of the results)
+
+The GLS and the STA were run on **my own square-wave firmware from Task 02**, not on the original BabySoC program (which writes a changing value to the DAC and produces a staircase on `OUT`). The firmware is compiled into the instruction memory of `rvmyth`, so it is part of the synthesized netlist. Consequently the checkpoint values (`RV_TO_DAC` = `3ff`, `OUT` at its high level at 14.57 us) and all slack, WNS and TNS values in this report belong to this firmware and this netlist. They are not comparable with results obtained with the original program or with another firmware.
+
 ### Assigned parameters
 
 | Parameter | Value |
@@ -31,6 +35,7 @@ This repository documents a gate-level simulation (GLS) and a multi-corner stati
 | 6 | Conclusion |
 | 7 | Notes, deviations and limitations |
 | 8 | Hand-drawn material and references |
+| 9 | Comparison with the original BabySoC program |
 
 ## 2. Summary of results
 
@@ -69,7 +74,9 @@ This repository documents a gate-level simulation (GLS) and a multi-corner stati
 │   ├── compare_vcd.py     RTL vs gate-level waveform comparison
 │   ├── compare_sta.py     reference vs my setup/hold comparison
 │   ├── compare_wns_tns.py reference vs my WNS/TNS comparison
-│   └── plot_sta.py        the four Step 4 graphs
+│   ├── plot_sta.py        the four Step 4 graphs
+│   ├── find_x.py          lists signals that turn to x (Section 9)
+│   └── sig_hist.py        value history of selected signals (Section 9)
 ├── src/
 │   ├── include/           sp_verilog.vh, sandpiper.vh
 │   └── module/            vsdbabysoc.v, avsdpll.v, avsddac.v, clk_gate.v, testbench.v,
@@ -445,6 +452,7 @@ WNS and TNS are zero at `tt` and the `ff` corners because the worst setup slack 
 
 - Setup fails in the 7 `ss_*` corners and passes in `tt` and all 5 `ff_*` corners. Hold passes in all 13 corners.
 - Worst setup slack: -43.5770 ns at ss_n40C_1v28. Smallest hold slack: +0.1960 ns at ff_100C_1v95.
+- The reference setup slack at tt (+2.1330 ns) is specific to my netlist: the firmware is compiled into the design, so a different program gives a different netlist. This was verified by running the same flow on the original BabySoC program (Section 9): the original gives 10963 cells against 5713, a tt worst setup slack of -10.4406 ns against +2.1330 ns, and different worst setup and hold paths, while the worst hold slack (+0.3096 ns) is the same in both.
 - Focus corner ff_100C_1v65: setup +3.8820 ns, hold +0.2491 ns, WNS and TNS are zero.
 - Focus-corner reference paths (`sta/ref_results/ff_100C_1v65_paths.txt`):
   - Worst hold path: `_9813_` (dfxtp_1) Q straight into `_9607_` D with no logic in between. Data arrival 0.2213 ns, library hold time -0.0277 ns, slack +0.2491 ns.
@@ -751,6 +759,16 @@ How to read the values on the drawing:
 | 0.0223 | Hold data required time = 0 + 0.05 - 0.0277 |
 | +0.1991 | Hold slack = 0.2213 - 0.0223 |
 
+## 5.7 Why no corner shows a hold violation, and what changes after CTS
+
+**Why hold is easy with an ideal clock.** The hold slack of a path is (launch clock latency + clk-to-Q + logic delay) - (capture clock latency + library hold time + uncertainty). With an ideal clock both latencies are 0, so the launch and capture flops see the clock edge at the same instant (zero skew). The data then only has to beat the library hold time (-0.0277 ns, negative) plus the 0.05 ns uncertainty, a requirement of 0.0223 ns, while even a path with no logic at all takes at least the flop's clk-to-Q (0.2213 ns at the focus corner). Every path therefore has margin. The smallest hold slack in my run is +0.1460 ns at `ff_100C_1v95`, the fastest corner, and it is still positive.
+
+**What changes after clock tree synthesis (CTS).** The clock becomes a real network with insertion delay and skew, so the two latency terms no longer cancel:
+- If the capture flop receives the clock later than the launch flop by more than about the clk-to-Q delay plus the logic delay minus the hold requirement, the path violates hold. The most exposed paths are the flop-to-flop connections with no logic, like the worst hold path here (`_9813_` to `_9607_`, slack +0.1991 ns), where a skew of only a few tenths of a nanosecond would be enough.
+- The ideal uncertainty is replaced or complemented by real skew, jitter and on-chip-variation derates, and wires add delay and variation.
+- Hold is worst at the fast corners, where clk-to-Q and gate delays are smallest, so `ff_*` corners are where violations would appear first.
+- Hold violations are repaired after CTS, for example by inserting delay buffers on the short paths (hold fixing or ECO), while setup is recovered by sizing and buffering.
+
 ---
 
 # Step 6: Temperature inversion (ss_100C_1v60 vs ss_n40C_1v28)
@@ -826,6 +844,7 @@ At a high supply voltage the overdrive is large, so the mobility gain dominates 
 6. **STA scope.** The clock is ideal, there are no I/O constraints and no extracted parasitics; only flop-to-flop paths on `clk` are timed. The PLL and DAC are used only as library cells.
 7. **`clk_gate`** in this repository is a pass-through (`assign gated_clk = free_clk`), so there is no clock gating.
 8. **Approximate numbers.** The count of failing endpoints in Step 4 and the voltage and temperature split in Step 6 are estimates and are labelled as such.
+9. **Firmware-specific results.** All results in Steps 1 to 6 use my Task 02 square-wave firmware (see Section 1). The same flow was also run on the original BabySoC program (Section 9): its netlist and timing differ, and its RTL and gate-level simulations both show an unknown (`x`) program counter after reset, so no checkpoint value could be compared for it. The cause of that `x` has not been established.
 
 # 8. Hand-drawn material and references
 
@@ -845,3 +864,44 @@ At a high supply voltage the overdrive is large, so the mobility gain dominates 
 - Multi-corner STA reference script (Day 19): https://github.com/arunkpv/vsd-hdp/blob/main/docs/Day_19.md
 - Design sources, testbench and the PLL and DAC models: the original VSDBabySoC repository (files taken from it keep their original licences and notices)
 - sky130 corner libraries: efabless `skywater-pdk-libs-sky130_fd_sc_hd`, `master` branch, `timing/` folder
+
+# 9. Comparison with the original BabySoC program
+
+**Purpose.** The firmware is compiled into the synthesized design, so the results above depend on it. To measure that dependence, the same flow was run on the original BabySoC program.
+
+**Method.** A separate copy of the working tree was used in which only `src/module/rvmyth.tlv` was replaced by the file from a fresh clone of the VSDBabySoC repository. Everything else was unchanged: `make pre_synth_sim`, `yosys -s scripts/synth.ys`, the post-synthesis simulation with the same flags, `scripts/compare_vcd.py`, and the STA at the tt corner with the 10 ns reference SDC.
+
+## 9.1 Firmware difference
+
+The original program sets up `r9`, `r10` and `r11`, runs accumulate and subtract loops on `r17` (`ADD r17, r17, r11` and `SUB r17, r17, r11`) and jumps back to the start. My program sets `r17` to `0x3FF` and to 0 in turn, separated by countdown delay loops, and jumps back. Both programs initialise `r17` to 0 before using it.
+
+## 9.2 Netlist and timing (tt corner, 10 ns, no uncertainty)
+
+| | My firmware | Original program |
+|---|---|---|
+| Total cells (Yosys `stat`) | 5713 | 10963 |
+| Worst setup slack | +2.1330 ns | -10.4406 ns |
+| Worst hold slack | +0.3096 ns | +0.3096 ns |
+| Worst setup path | `_9719_` to `_9028_` | `_18315_` to `_18574_` |
+| Worst hold path | `_9813_` to `_9607_` | `_18971_` to `_18478_` |
+
+A different program gives a different netlist, a different critical path and a different setup slack, so the slacks in this report cannot be compared with those of another firmware. The worst hold slack is identical because the worst hold path is a flop-to-flop connection whose slack is set only by the clk-to-Q delay against the hold requirement, which does not depend on the program. The reason the original netlist has about twice as many cells was not investigated.
+
+## 9.3 Gate-level simulation of the original program
+
+| At 14570 ns | RTL | Gate level |
+|---|---|---|
+| `RV_TO_DAC` | `x` | `x` |
+| `OUT` | 0 | 0 |
+| `RV_TO_DAC` first defined | 162.5 ns | 162.5 ns |
+| `RV_TO_DAC` returns to `x` | 262.5 ns | 287.5 ns |
+
+With the original program, `RV_TO_DAC` is defined for one cycle after reset is released and then becomes `x` and stays `x` for the rest of the run, in the RTL simulation as well as in the gate-level one. The `x` is therefore not caused by synthesis, and no checkpoint value can be compared for this program. The 25 ns difference in the time at which the `x` appears between RTL and gate level was not investigated.
+
+**Where the `x` enters (RTL waveform, `scripts/find_x.py` and `scripts/sig_hist.py`).**
+- The next program counter `CPU_pc_a0` is `x` before 150 ns and never becomes defined. When reset ends at 162.5 ns, `CPU_pc_a1` and the instruction-fetch address become `x`, the fetched instruction and all decode signals (`is_addi`, `is_bne`, ...) follow, and the branch-taken signals (`taken_br_a3`, `valid_taken_br_a3` to `a5`) are `x`, so the program counter stays unknown.
+- In my firmware's RTL run the same signals are defined and the program counter counts up by 4 from 0.
+- A first hypothesis, that register `r17` is read before it is written, was rejected: the original program already contains `ADDI r17, r0, 0`.
+- The cause of the unknown program counter in the original program is not established.
+
+**Evidence files:** `docs/original_program_comparison.txt` (numbers above as printed by the tools) and the two analysis scripts in `scripts/`.
