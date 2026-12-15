@@ -1,0 +1,78 @@
+===== mine_old (SP_PHYS defined) =====
+PRE RV_TO_DAC  (vsdbabysoc_tb.uut.RV_TO_DAC): value at 14570.0 ns = 1111111111, first defined at 162500.0 ps, 19 changes
+PRE OUT        (vsdbabysoc_tb.OUT): value at 14570.0 ns = 1, first defined at 0.0 ps, 18 changes
+POST RV_TO_DAC  (vsdbabysoc_tb.uut.RV_TO_DAC): value at 14570.0 ns = 1111111111, first defined at 162500.0 ps, 19 changes
+POST OUT        (vsdbabysoc_tb.OUT): value at 14570.0 ns = 1, first defined at 0.0 ps, 18 changes
+
+RV_TO_DAC: 18 PRE vs 18 POST changes after 162500.0 ps
+  all common edges match in time and value
+
+OUT: 18 PRE vs 18 POST changes after 0 ps
+  all common edges match in time and value
+   Number of cells:               5713
+worst slack max 2.1330
+worst slack min 0.3096
+Startpoint: _9813_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: _9607_ (rising edge-triggered flip-flop clocked by clk)
+Path Type: min
+Startpoint: _9719_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: _9028_ (rising edge-triggered flip-flop clocked by clk)
+Path Type: max
+
+===== orig_today (SP_PHYS defined) =====
+PRE RV_TO_DAC  (vsdbabysoc_tb.uut.RV_TO_DAC): value at 14570.0 ns = 1111, first defined at 162500.0 ps, 491 changes
+PRE OUT        (vsdbabysoc_tb.OUT): value at 14570.0 ns = 0, first defined at 0.0 ps, 13 changes
+POST RV_TO_DAC  (vsdbabysoc_tb.uut.RV_TO_DAC): value at 14570.0 ns = x, first defined at 162500.0 ps, 3 changes
+POST OUT        (vsdbabysoc_tb.OUT): value at 14570.0 ns = 0, first defined at 0.0 ps, 1 changes
+
+RV_TO_DAC: 490 PRE vs 2 POST changes after 162500.0 ps
+  first mismatch at index 1: PRE (337500.0, '0') vs POST (287500.0, 'x')
+
+OUT: 13 PRE vs 1 POST changes after 0 ps
+  all common edges match in time and value
+   Number of cells:              10963
+worst slack max -10.4406
+worst slack min 0.3096
+Startpoint: _18971_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: _18478_ (rising edge-triggered flip-flop clocked by clk)
+Path Type: min
+Startpoint: _18315_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: _18574_ (rising edge-triggered flip-flop clocked by clk)
+Path Type: max
+
+===== mine_today (SP_PHYS defined) =====
+PRE RV_TO_DAC  (vsdbabysoc_tb.uut.RV_TO_DAC): value at 14570.0 ns = 1111111111, first defined at 162500.0 ps, 19 changes
+PRE OUT        (vsdbabysoc_tb.OUT): value at 14570.0 ns = 1, first defined at 0.0 ps, 18 changes
+POST RV_TO_DAC  (vsdbabysoc_tb.uut.RV_TO_DAC): value at 14570.0 ns = x, first defined at 162500.0 ps, 3 changes
+POST OUT        (vsdbabysoc_tb.OUT): value at 14570.0 ns = 0, first defined at 0.0 ps, 1 changes
+
+RV_TO_DAC: 18 PRE vs 2 POST changes after 162500.0 ps
+  first mismatch at index 1: PRE (262500.0, '1111111111') vs POST (262500.0, 'x')
+
+OUT: 18 PRE vs 1 POST changes after 0 ps
+  all common edges match in time and value
+   Number of cells:              10809
+worst slack max -10.7490
+worst slack min 0.3096
+Startpoint: _18662_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: _18167_ (rising edge-triggered flip-flop clocked by clk)
+Path Type: min
+Startpoint: _18164_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: _18269_ (rising edge-triggered flip-flop clocked by clk)
+Path Type: max
+
+===== original program, SandPiper 1.15, WITHOUT SP_PHYS (RTL and gate level) =====
+PRE RV_TO_DAC  (vsdbabysoc_tb.uut.RV_TO_DAC): value at 14570.0 ns = x, first defined at 162500.0 ps, 3 changes
+PRE OUT        (vsdbabysoc_tb.OUT): value at 14570.0 ns = 0, first defined at 0.0 ps, 1 changes
+POST RV_TO_DAC  (vsdbabysoc_tb.uut.RV_TO_DAC): value at 14570.0 ns = x, first defined at 162500.0 ps, 3 changes
+POST OUT        (vsdbabysoc_tb.OUT): value at 14570.0 ns = 0, first defined at 0.0 ps, 1 changes
+
+RV_TO_DAC: 2 PRE vs 2 POST changes after 162500.0 ps
+  first mismatch at index 1: PRE (262500.0, 'x') vs POST (287500.0, 'x')
+
+OUT: 1 PRE vs 1 POST changes after 0 ps
+  all common edges match in time and value
+
+===== my firmware, SandPiper 1.15, RTL WITHOUT SP_PHYS =====
+PRE RV_TO_DAC  (vsdbabysoc_tb.uut.RV_TO_DAC): value at 14570.0 ns = x, first defined at 162500.0 ps, 3 changes
+PRE OUT        (vsdbabysoc_tb.OUT): value at 14570.0 ns = 0, first defined at 0.0 ps, 1 changes
